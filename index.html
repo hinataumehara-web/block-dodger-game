@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ブロック避けゲーム</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            font-family: sans-serif;
+        }
+        #game-container {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            border: 2px solid #333;
+            background-color: #fff;
+            overflow: hidden;
+        }
+        #player {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: blue;
+            bottom: 10px;
+            left: 175px; /* Center */
+        }
+        .enemy {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: red;
+        }
+        #score {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 24px;
+        }
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            font-size: 48px;
+            color: red;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="player"></div>
+    <div id="score">Score: 0</div>
+    <div id="game-over">
+        GAME OVER
+        <p style="font-size: 20px;">Refresh to play again</p>
+    </div>
+</div>
+
+<script>
+    const gameContainer = document.getElementById('game-container');
+    const player = document.getElementById('player');
+    const scoreDisplay = document.getElementById('score');
+    const gameOverDisplay = document.getElementById('game-over');
+
+    const gameWidth = gameContainer.offsetWidth;
+    const gameHeight = gameContainer.offsetHeight;
+    const playerWidth = player.offsetWidth;
+
+    let playerPosition = player.offsetLeft;
+    let score = 0;
+    let gameInterval;
+    let enemyInterval;
+    let isGameOver = false;
+
+    // Player movement
+    document.addEventListener('keydown', (e) => {
+        if (isGameOver) return;
+        if (e.key === 'ArrowLeft') {
+            playerPosition -= 20;
+        } else if (e.key === 'ArrowRight') {
+            playerPosition += 20;
+        }
+
+        // Prevent player from going out of bounds
+        if (playerPosition < 0) {
+            playerPosition = 0;
+        }
+        if (playerPosition > gameWidth - playerWidth) {
+            playerPosition = gameWidth - playerWidth;
+        }
+        player.style.left = playerPosition + 'px';
+    });
+
+    // Create enemies
+    function createEnemy() {
+        if (isGameOver) return;
+
+        const enemy = document.createElement('div');
+        enemy.className = 'enemy';
+        const enemySize = 50;
+        const enemyX = Math.random() * (gameWidth - enemySize);
+        enemy.style.left = enemyX + 'px';
+        enemy.style.top = '0px';
+        gameContainer.appendChild(enemy);
+
+        moveEnemy(enemy);
+    }
+
+    // Move enemies
+    function moveEnemy(enemy) {
+        let enemyPosition = 0;
+        const enemySpeed = 5 + Math.floor(score / 100); // Speed increases with score
+
+        const interval = setInterval(() => {
+            if (isGameOver) {
+                clearInterval(interval);
+                return;
+            }
+            enemyPosition += enemySpeed;
+            enemy.style.top = enemyPosition + 'px';
+
+            // Collision detection
+            const playerRect = player.getBoundingClientRect();
+            const enemyRect = enemy.getBoundingClientRect();
+
+            if (
+                playerRect.left < enemyRect.left + enemyRect.width &&
+                playerRect.left + playerRect.width > enemyRect.left &&
+                playerRect.top < enemyRect.top + enemyRect.height &&
+                playerRect.top + playerRect.height > enemyRect.top
+            ) {
+                endGame();
+            }
+
+            // Remove enemy if it's off-screen
+            if (enemyPosition > gameHeight) {
+                enemy.remove();
+                updateScore(10);
+            }
+        }, 20);
+    }
+    
+    function updateScore(points) {
+        if (isGameOver) return;
+        score += points;
+        scoreDisplay.textContent = 'Score: ' + score;
+    }
+
+    function endGame() {
+        isGameOver = true;
+        clearInterval(gameInterval);
+        clearInterval(enemyInterval);
+        gameOverDisplay.style.display = 'block';
+    }
+
+    function startGame() {
+        // Game loop
+        enemyInterval = setInterval(createEnemy, 1000); // Create a new enemy every second
+    }
+
+    startGame();
+</script>
+
+</body>
+</html>
